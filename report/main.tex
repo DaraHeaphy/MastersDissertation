@@ -70,7 +70,7 @@
 \newcommand{\supervisor}{Mark Burkley}
 \newcommand{\institution}{University of Limerick}
 \newcommand{\submissiondate}{1st December 2026}
-\newcommand{\wordcount}{4,813}
+\newcommand{\wordcount}{4,838}
 \newcommand{\repourl}{\url{https://github.com/DaraHeaphy/MastersDissertation}}
 
 % Placeholder marker: \todo{...} renders in red so gaps are obvious.
@@ -424,8 +424,8 @@ implements SDR, DAA and IBI (mandatory data byte only) but not the HDR modes
 or Hot-Join \parencite{marques2025_fpga_i3c}, so HDR is out of scope and
 Hot-Join is deferred. A microcontroller
 with a built-in I3C controller is kept as a fallback (\cref{sec:risks}).
-Timing is measured externally with a logic analyser rather than with the
-controller's own timers, so that measurement does not disturb the behaviour
+Timing is measured externally with a Digilent Analog Discovery 3 logic
+analyser rather than with the controller's own timers, so that measurement does not disturb the behaviour
 being measured. Analysis uses Python (pandas, matplotlib), chosen for its
 mature data tooling.
 
@@ -570,9 +570,10 @@ Controller: Digilent Cora Z7 with Analog Devices' open-source
 Controller software: C on the Zynq's Arm core, either bare-metal or under
 Linux using the kernel's I3C subsystem and the AD4062 driver (see open
 decisions). I3C target: EVAL-AD4060-ARDZ evaluation board. Legacy \iic{} target: an
-\iic-only Analog Devices target board. Bus capture: an Analog Devices ADALM2000 (M2K) with Scopy could be used,
-alongside Digilent Analog Discovery (WaveForms) and TechTools DigiView logic
-analysers. Analysis: Python 3 with pandas,
+\iic-only Analog Devices target board. Bus capture: a Digilent Analog Discovery 3 with WaveForms, whose 16-channel
+logic analyser samples at 125\,MS/s (8\,ns), meeting NFR1 for I3C SDR at
+12.5\,MHz \parencite{digilent_ad3}; the ADALM2000 (100\,MS/s) was rejected
+as it does not. Analysis: Python 3 with pandas,
 SciPy, matplotlib and pytest. Writing: \LaTeX{} with biblatex.
 
 \subsection{Engineering Practices}
@@ -774,7 +775,7 @@ identified.
 
 \subsection{Testbed Hardware}
 \Cref{fig:hardware} shows the main boards gathered for the testbed: the
-controller, the I3C target and the ADALM2000 used for bus capture.
+controller, the I3C target and the Analog Discovery 3 used for bus capture.
 
 \begin{figure}[H]
   \centering
@@ -785,8 +786,8 @@ controller, the I3C target and the ADALM2000 used for bus capture.
   \end{minipage}\hfill
   \begin{minipage}[b]{0.45\columnwidth}
     \centering
-    \includegraphics[width=\linewidth]{adalm2000.png}\\[1pt]
-    \footnotesize (b) ADALM2000 (M2K): capture
+    \includegraphics[width=\linewidth]{analog-discovery-3.jpg}\\[1pt]
+    \footnotesize (b) Analog Discovery 3: capture
   \end{minipage}\\[6pt]
   \begin{minipage}[b]{0.62\columnwidth}
     \centering
@@ -794,7 +795,7 @@ controller, the I3C target and the ADALM2000 used for bus capture.
     \footnotesize (c) AD4060/AD4062 evaluation board: I3C target
   \end{minipage}
   \caption{Main boards gathered for the testbed. Manufacturer product images:
-    (a) Digilent; (b) and (c) Analog Devices. Image (c) shows the AD4062
+    (a) and (b) Digilent; (c) Analog Devices. Image (c) shows the AD4062
     variant of the evaluation board.}
   \label{fig:hardware}
 \end{figure}
