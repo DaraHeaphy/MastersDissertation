@@ -1,0 +1,1109 @@
+% =====================================================================
+%  MSc Dissertation Interim Report
+%  Spec: ../interim-report-spec.md
+%  Build:  latexmk -pdf main.tex
+%  Words:  texcount -inc -sum -nosub main.tex   (target 3,000-4,500,
+%          excluding references and appendices)
+% =====================================================================
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ---------- Layout & fonts (two-column, paper style) ----------
+% Wide tables/figures that span both columns use table*/figure* with [t].
+\usepackage[margin=1.8cm,columnsep=0.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{titlesec}
+\titleformat*{\section}{\large\bfseries}
+\titleformat*{\subsection}{\normalsize\bfseries}
+\titlespacing*{\section}{0pt}{1.6ex plus .5ex minus .2ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .4ex minus .2ex}{0.5ex}
+
+% ---------- Tables, figures, diagrams ----------
+\usepackage{graphicx}
+\graphicspath{{../images/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,babel}
+\usepackage{pgfgantt}
+\usepackage{listings}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  columns=fullflexible,
+  captionpos=b
+}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% ---------- Referencing ----------
+% Harvard-style author-year (close to UL Cite it Right).
+% For IEEE instead: style=ieee (needs biblatex-ieee).
+\usepackage[british]{babel}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=authoryear,maxcitenames=2,uniquelist=false]{biblatex}
+\addbibresource{../literature/references.bib}
+\renewcommand*{\bibfont}{\small}
+
+% ---------- Links (load last) ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+% ---------- Report details: fill these in ----------
+\newcommand{\reporttitle}{I3C: Successor or Stopgap?}
+\newcommand{\reportsubtitle}{Evaluating Whether I3C Closed the Gaps in I2C, and the Case for an I4C}
+\newcommand{\studentname}{Dara Heaphy}
+\newcommand{\studentnumber}{23369914}
+\newcommand{\programme}{MSc in Software Engineering}
+\newcommand{\supervisor}{Mark Burkley}
+\newcommand{\institution}{University of Limerick}
+\newcommand{\submissiondate}{1st December 2026}
+\newcommand{\wordcount}{4,628}
+\newcommand{\repourl}{\url{https://github.com/DaraHeaphy/MastersDissertation}}
+
+% Placeholder marker: \todo{...} renders in red so gaps are obvious.
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO:} #1\textbf{]}}}
+\newcommand{\iic}{I\textsuperscript{2}C}
+
+\begin{document}
+
+% =====================================================================
+% 1. Title Page and Administrative Details
+% =====================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\Large Master's Dissertation Interim Report\par}
+  \vspace{1.5cm}
+  {\huge\bfseries \reporttitle\par}
+  \vspace{0.5cm}
+  {\Large \reportsubtitle\par}
+  \vspace{2cm}
+
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Student:}        & \studentname \\
+    \textbf{Student number:} & \studentnumber \\
+    \textbf{Programme:}      & \programme \\
+    \textbf{Supervisor(s):}  & \supervisor \\
+    \textbf{Institution:}    & \institution \\
+    \textbf{Date:}           & \submissiondate \\
+    \textbf{Word count:}     & \wordcount{} (excluding references and appendices) \\
+    \textbf{Repository:}     & \repourl \\
+  \end{tabular}
+\end{titlepage}
+
+% =====================================================================
+% 2. Abstract (150-250 words)
+% =====================================================================
+\twocolumn[{%
+  \begin{center}
+    {\LARGE\bfseries \reporttitle\par}
+    \vspace{0.3em}
+    {\large \reportsubtitle\par}
+    \vspace{0.6em}
+    {\normalsize \studentname\ (\studentnumber), \institution\par}
+    \vspace{1em}
+    \begin{minipage}{0.88\textwidth}
+      \small\textbf{\textit{Abstract}---}%
+      The \iic{} bus has connected processors to peripheral chips since 1982,
+      but it cannot let a device signal the processor without an extra wire,
+      wastes energy in its pull-up resistors, and offers little support for
+      detecting or recovering from faults. MIPI I3C was designed to close these
+      gaps while remaining backward compatible with \iic{}. Nearly a decade
+      after its release, however, most evidence that it succeeded comes from
+      MIPI itself, and recent academic work argues that a further generation,
+      ``I4C'', is needed. This project asks whether I3C has closed the gaps it
+      set out to close, and whether a successor is justified. It combines a
+      systematic gap analysis of the \iic{} and I3C Basic v1.2 specifications
+      with controlled experiments on real I3C hardware, measuring
+      throughput, interrupt latency, mixed-bus behaviour, dynamic
+      configuration and fault recovery. To date, the literature review is
+      mostly complete, both specifications have been obtained, and a provisional gap
+      matrix has been produced. On the literature alone, none of the seven
+      \iic{} limitations identified is fully closed by I3C: six are partially
+      addressed and one remains open. I have gathered the test hardware, but
+      no experiments have run yet; the testbed design, experiment plan and a
+      prioritised schedule for the remaining work are presented, together
+      with a fallback plan.
+    \end{minipage}
+  \end{center}
+  \vspace{1.2em}
+}]
+
+% =====================================================================
+% 3. Introduction and Problem Statement
+% =====================================================================
+\section{Introduction and Problem Statement}
+\label{sec:intro}
+
+\subsection{Background}
+Since Philips Semiconductors introduced it in 1982, the Inter-Integrated Circuit
+(\iic) bus has become the default low-speed interconnect between processors and
+peripheral chips \parencite{nxp_um10204}. Its appeal is simplicity: two
+open-drain lines, a clock (SCL) and data (SDA), shared by many devices, each
+with a fixed address. \iic{} now links sensors, power-management ICs, EEPROMs
+and memory modules in almost every class of electronic product, from wearables
+and phones to satellites \parencite{feng2025_i4c}.
+
+That simplicity has costs. An \iic{} target cannot initiate communication, so
+every device that needs attention requires a dedicated interrupt wire. Its
+pull-up resistors limit clock speed and dissipate power, and the protocol
+overhead reduces throughput \parencite{mipi2016_i3c_whitepaper}. In 2013 the
+MIPI Alliance formed a working group to address these shortcomings. The result
+was the Improved Inter-Integrated Circuit (I3C) specification, released to MIPI
+members in 2016 and later published in a royalty-free form, I3C Basic
+\parencite{mipi2016_i3c_whitepaper,mipi_i3c_faq_v12}. I3C promises higher
+speed, lower energy, in-band interrupts and dynamic addressing, while remaining
+backward compatible with existing \iic{} devices.
+
+\subsection{Problem Statement}
+Nearly a decade after its first release, there is little independent assessment
+of whether I3C has achieved what it set out to do. Most published performance
+figures come from MIPI itself \parencite{mckee2022_i3c_energy}. The only
+peer-reviewed critique identified argues that I3C leaves several of \iic's
+limitations unresolved, particularly for legacy \iic{} devices sharing a bus
+with I3C devices, and proposes a further generation that its authors call I4C
+\parencite{feng2025_i4c}. This raises two questions. Has I3C closed the gaps in
+\iic{} that it was designed to close? And if not, is a further generation of
+the bus needed?
+
+\subsection{Motivation}
+The answer matters to three groups. Embedded system designers must decide
+whether migrating to I3C is worth its added complexity. Silicon vendors must
+decide how much of a large specification to implement. And safety- and
+mission-critical domains, such as spacecraft, depend on these buses behaving
+predictably when faults occur \parencite{albalooshi2020_i2c_cubesat}. A clear,
+evidence-based account of what I3C fixes, what it leaves unresolved and what it
+introduces would support each of these decisions, and would inform the design
+of any successor. My own industry experience with both buses
+during my time at Analog Devices
+further motivates the question.
+
+% =====================================================================
+% 4. Aims, Objectives and Research Questions
+% =====================================================================
+\section{Aims, Objectives and Research Questions}
+\label{sec:aims}
+
+\subsection{Aim}
+To evaluate, through specification analysis and measurement on real
+hardware, whether MIPI I3C has closed the gaps in \iic{} that it was designed
+to address, and to determine whether a further generation of the bus is
+justified.
+
+\subsection{Research Questions}
+\begin{enumerate}[label=\textbf{RQ\arabic*},leftmargin=*]
+  \item To what extent does I3C Basic v1.2 address the documented limitations
+    of \iic?
+  \item Do I3C's claimed benefits in throughput, interrupt latency and
+    dynamic configuration hold on real hardware, including on mixed
+    buses with legacy \iic{} devices?
+  \item Which gaps remain or are newly introduced, and do they justify a
+    further generation of the bus? If so, what must it provide?
+\end{enumerate}
+
+This is a hybrid project in the sense of the module brief: a research question
+answered with the help of a purpose-built artefact, the hardware testbed.
+
+\subsection{Objectives}
+\begin{enumerate}[label=\textbf{O\arabic*},leftmargin=*]
+  \item Build a catalogue of \iic{} limitations, each traced to the
+    specification or a published source (RQ1).
+  \item Classify every catalogued limitation against I3C Basic v1.2 as
+    \emph{closed}, \emph{partially closed}, \emph{open} or \emph{new} (RQ1, RQ3).
+  \item Build an instrumented testbed with an I3C controller, I3C targets, a
+    legacy \iic{} target and a fault injector (RQ2).
+  \item Run the six experiments in \cref{tab:experiments} and compare the
+    results with MIPI's published claims (RQ2).
+  \item Derive requirements for a successor bus from the open gaps and assess
+    the I4C proposal against them (RQ3).
+\end{enumerate}
+
+\subsection{Deliverables and Success Criteria}
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Deliverables and success criteria}
+  \label{tab:deliverables}
+  \begin{tabularx}{\columnwidth}{@{}lLL@{}}
+    \toprule
+    \textbf{ID} & \textbf{Deliverable} & \textbf{Success criterion} \\
+    \midrule
+    D1 & Gap catalogue and classification matrix & Every entry cites a spec clause or source; every entry classified \\
+    D2 & Testbed firmware, fault injector and scripts & Experiments E1--E5 run unattended from the host and reproduce from the repository \\
+    D3 & Measurement dataset and analysis & Each metric from $\geq$30 trials, reported with median and interquartile range \\
+    D4 & Successor requirements & Each requirement traces to an open or new gap in D1 \\
+    D5 & Dissertation & Submitted on time and answers RQ1--RQ3 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Changes Since the Proposal}
+The project idea has changed as a whole since the proposal, which set out to
+investigate anomaly detection on the I3C bus not covered by the spec. The main reason is that the
+original idea came to seem unfeasible within the time and resources available
+for an MSc dissertation. The second
+reason is personal preference: the question of whether I3C has closed the gaps
+in \iic, and whether a successor is needed, is one I find more interesting,
+and it draws more directly on my practical experience with both buses.
+
+% =====================================================================
+% 5. Literature and Technology Review
+% =====================================================================
+\section{Literature and Technology Review}
+\label{sec:lit}
+
+This review follows the two questions in the title. It first sets out the
+limitations of \iic{} and how I3C claims to address them, then examines the
+independent evidence on those claims, and finally reviews work that goes
+beyond I3C.
+
+\subsection{The \texorpdfstring{\iic}{I2C} Specification and its Limitations}
+The current \iic{} specification, Rev.~7.0 \parencite{nxp_um10204}, defines
+Standard-mode (100\,kbit/s), Fast-mode (400\,kbit/s), Fast-mode Plus
+(1\,Mbit/s) and High-speed mode (3.4\,Mbit/s), plus a unidirectional Ultra
+Fast-mode (5\,Mbit/s). Each speed grade was added incrementally on top of the
+original open-drain signalling, which still bounds the clock rate through the
+pull-up rise time and caps total bus capacitance at 400\,pF. Addresses are
+static and fixed at design time; the 7-bit scheme reserves two blocks of eight,
+leaving 112 for targets. Several limitations recur across the literature:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{No target-initiated communication.} Targets cannot signal the
+    controller, so interrupts need extra pins. MIPI notes that smartphones with
+    ten or more sensors had reached the point of needing twenty or more logic
+    signals \parencite{mipi2016_i3c_whitepaper}.
+  \item \textbf{Speed and energy.} Pull-up resistors limit clock speed and
+    dissipate power \parencite{mipi2016_i3c_whitepaper}.
+    \textcite{pannuto2015_mbus} describe them as ``power-hungry'' and argue
+    that this makes \iic{} unsuitable for millimetre-scale systems.
+  \item \textbf{Static configuration.} Addresses and pull-up values are chosen
+    at design time. \textcite{feng2025_i4c} show that when nodes are added or
+    removed at run time, a static pull-up can leave a bus ``at best inefficient
+    and at worst inoperable''.
+  \item \textbf{Weak fault handling.} Beyond the per-byte acknowledge, the
+    specification's remedy for a stuck clock line is a hardware reset or power
+    cycle \parencite{nxp_um10204}. Experimental work on CubeSat hardware found
+    \iic{} failure modes with high consequence for missions
+    \parencite{albalooshi2020_i2c_cubesat}, and nanosatellite developers have
+    built dedicated fault emulators to test \iic{} robustness before launch
+    \parencite{batista2021_nanosat_fi}.
+  \item \textbf{Fragmentation.} Because \iic{} alone was not enough, designers
+    mix \iic, SPI and UART, which complicates integration
+    \parencite{mipi2016_i3c_whitepaper}.
+\end{itemize}
+
+\subsection{MIPI I3C: Design Goals and Features}
+MIPI stated three aims for I3C: to standardise sensor communication, to reduce
+pin count, and to support low-power, high-speed features previously split
+between \iic{} and SPI \parencite{mipi2016_i3c_whitepaper}. The I3C Basic v1.2
+specification \parencite{mipi_i3c_basic_v12} answers these with a push-pull
+Single Data Rate (SDR) mode at up to 12.5\,MHz; High Data Rate modes HDR-DDR
+and HDR-BT; Dynamic Address Assignment (DAA); In-Band Interrupts (IBI), where
+simultaneous requests are resolved by address arbitration; Hot-Join; Common
+Command Codes; Target Reset without extra wires; and defined error types for
+targets (TE0--TE6) and controllers (CE0--CE3). The ternary HDR-TSP and HDR-TSL
+modes are excluded from I3C Basic.
+
+Backward compatibility is conditional. Legacy \iic{} devices on an I3C bus must
+be target-only and must not stretch the clock. Whether they also have a
+50\,ns spike filter determines whether the bus is a \emph{Mixed Fast} or a
+\emph{Mixed Slow/Limited} bus, and the latter restricts the I3C speeds
+available \parencite{mipi_i3c_basic_v12}.
+
+MIPI's headline claims are that, for 1\,kB transfers, SDR uses 4.3 times less
+energy than \iic{} and is 11 times faster, and HDR-TSP 18 and 33 times
+respectively \parencite{mckee2022_i3c_energy}. These figures should be treated
+with caution. They come from the standard's own body, they rest on idealised
+assumptions stated in the specification (50\,pF bus, targets clustered near the
+controller, no wire delay), and the HDR-TSP figures do not apply to the
+royalty-free I3C Basic at all.
+
+\Cref{tab:gap-summary} maps each \iic{} limitation to I3C's response and the
+residual issues identified so far.
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{\iic{} limitations, I3C's response, residual issues found in the literature, and provisional classification}
+  \label{tab:gap-summary}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.6cm}L>{\raggedright\arraybackslash}p{1.6cm}@{}}
+    \toprule
+    \textbf{\iic{} limitation} & \textbf{I3C response} & \textbf{Residual issue (source)} & \textbf{Provisional} \\
+    \midrule
+    Targets cannot initiate      & In-Band Interrupt, Hot-Join          & Not available to legacy \iic{} devices on a mixed bus \parencite{feng2025_i4c} & Partial \\
+    Pull-up speed/energy cost    & Push-pull SDR; HDR modes             & Static pull-up problem remains for legacy devices \parencite{feng2025_i4c}; vendor figures not independently verified & Partial \\
+    Static addressing            & Dynamic Address Assignment           & Device departure is not detected \parencite{feng2025_i4c} & Partial \\
+    Multiple controllers         & Secondary controller hand-off        & Only one active controller at a time \parencite{feng2025_i4c} & Partial \\
+    Weak fault handling          & Defined error types; Target Reset    & No independent evaluation found & Partial \\
+    Fragmentation                & Single, standardised interface       & Vendors implement only parts of the specification \parencite{marques2025_fpga_i3c} & Partial \\
+    No authentication            & None                                 & Unauthenticated DDR5 sideband data exploited \parencite{demeulemeester2025_badram} & Open \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\subsection{Independent Evidence on I3C}
+Independent evaluation of I3C is scarce. The most direct critique is
+\textcite{feng2025_i4c}, who argue that I3C offers only partial support for
+dynamic systems: it does not allow multiple active controllers, does not detect
+device departure, and does nothing to improve legacy \iic{} devices on the same
+bus. Some of these claims need checking against the specification. I3C does
+define a secondary-controller hand-off, for example, so the multi-controller
+criticism concerns simultaneous rather than sequential control.
+
+Implementation evidence points the same way. \textcite{marques2025_fpga_i3c}
+report that only a few processing systems include I3C controllers, each
+implementing only part of the specification, and that no open-source controller
+existed before their own, which itself implements a subset. MIPI's own
+documentation describes v1.2 as primarily an editorial update that fixes
+``issues found by implementers'' and adds no new features, and further errata
+have followed \parencite{mipi_i3c_faq_v12,mipi_i3c_basic_v12}. Together these
+suggest the specification has been difficult to implement correctly.
+\textcite{bongo2023_uvm_i3c} shows the scale of the verification effort needed
+for a single I3C target. Where I3C has been adopted, as in the DDR5 memory
+sideband bus, it remains backward compatible with \iic, and neither protocol
+authenticates the data it carries \parencite{demeulemeester2025_badram}.
+
+\subsection{Beyond I3C: The Case for a Further Generation}
+Two lines of work go beyond I3C. \textcite{feng2025_i4c} take an evolutionary
+approach. Their I4C stays within \iic's electrical design and measures bus rise
+time in situ, using it to adjust the pull-up resistance at run time, detect
+nodes joining and leaving, signal interrupts in-band, and carry reverse-channel
+data on clock edges. It is built from commercial microcontrollers and discrete
+parts, so legacy devices benefit without modification. MBus takes the opposite
+approach: a clean-slate, four-pin ring bus for millimetre-scale systems,
+reaching 22.6\,pJ/bit/chip and able to wake powered-off nodes
+\parencite{pannuto2015_mbus,pannuto2016_mbus_micro,kuo2014_mbus}.
+
+I3C sits between these positions. It requires new hardware, like MBus, but
+retains \iic{} compatibility, like I4C. Feng et al.\ compare I4C with I3C
+qualitatively rather than experimentally, which leaves open whether a further
+generation is justified.
+
+\subsection{Tools and Technologies Selected}
+Three ways of evaluating I3C behaviour were considered. \emph{Simulation}, such
+as a UVM environment \parencite{bongo2023_uvm_i3c}, gives full control but
+shows how the specification \emph{should} behave, not how real hardware does;
+it was rejected because RQ2 concerns real implementations. A
+\emph{microcontroller with a built-in I3C peripheral} represents what many
+designers use, but its controller is a closed implementation whose behaviour
+can only be observed from outside. The selected option is the
+\emph{open-source FPGA I3C controller} of \textcite{marques2025_fpga_i3c}, run
+on a Digilent Cora Z7 (Xilinx Zynq-7000) board, with an Analog Devices AD4060
+ADC as the I3C target. Analog Devices publishes a reference design for exactly
+this pairing \parencite{adi_hdl_ad4062_ardz}, which reduces bring-up risk, and
+because the controller's HDL is open, unexpected behaviour can be traced to its
+source. The AD4060 is a 12-bit SAR ADC with an I3C interface and CRC on every
+data transfer \parencite{adi_ad4060}, which makes it useful for the
+fault-recovery experiment. The main trade-off is coverage: the controller
+implements SDR, DAA and IBI (mandatory data byte only) but not the HDR modes
+or Hot-Join \parencite{marques2025_fpga_i3c}, so HDR is out of scope and
+Hot-Join is deferred. A microcontroller
+with a built-in I3C controller is kept as a fallback (\cref{sec:risks}).
+Timing is measured externally with a logic analyser rather than with the
+controller's own timers, so that measurement does not disturb the behaviour
+being measured. Analysis uses Python (pandas, matplotlib), chosen for its
+mature data tooling.
+
+\subsection{Summary and Remaining Review Work}
+Three gaps emerge. First, I3C's performance and energy claims have not been
+independently measured. Second, the critique of I3C rests largely on a single
+peer-reviewed study. Third, no academic studies of I3C adoption were found.
+These gaps motivate this project's evaluation work.
+
+Remaining review work includes two IEEE conference papers on I3C verification
+that are yet to be obtained; related work on \iic{} pull-up energy identified
+through \textcite{feng2025_i4c}; and a systematic, clause-by-clause reading of
+the I3C Basic error-handling, Hot-Join and mixed-bus sections against
+\cref{tab:gap-summary}. This work will be completed during the remainder of
+December 2026, before hardware work begins on 11~January 2027. Throughout it,
+I will revise the proposed testbed (\cref{sec:design}) and methodology
+(\cref{sec:method}) as needed to reflect what the review finds.
+
+% =====================================================================
+% 6. Requirements and Scope
+% =====================================================================
+\section{Requirements and Scope}
+\label{sec:requirements}
+
+\subsection{Requirements Gathering}
+There is no client, so requirements were derived from three sources: analysis
+of the two specifications, the gaps and claims identified in the literature
+(\cref{tab:gap-summary}), and my practical experience of where the
+buses misbehave. Each experiment in \cref{tab:experiments} needs specific
+testbed capabilities, and these form the functional requirements. No
+stakeholder interviews or surveys were used. Security, scalability and
+usability requirements are not set, because the testbed is a single-user lab
+instrument on an isolated bus carrying synthetic traffic; the people who will
+use the results are the designers and vendors identified in
+\cref{sec:intro}.
+
+\subsection{Functional Requirements}
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Functional requirements (MoSCoW priority)}
+  \label{tab:fr}
+  \begin{tabularx}{\columnwidth}{@{}lLl@{}}
+    \toprule
+    \textbf{ID} & \textbf{The testbed shall\ldots} & \textbf{Priority} \\
+    \midrule
+    FR1 & run \iic{} (Fm, Fm+) and I3C SDR transfers of configurable size & Must \\
+    FR2 & operate as a pure bus and as a mixed bus with a legacy \iic{} target & Must \\
+    FR3 & generate IBIs from a target on a host-triggered event & Must \\
+    FR4 & perform DAA; accept Hot-Join requests if the controller is extended & Must / Could \\
+    FR5 & inject faults: SDA/SCL held low, missing ACK, corrupted bytes & Must \\
+    FR6 & mark each trial on a GPIO line for the analyser to trigger on & Must \\
+    FR7 & run a test campaign from a host script and export raw captures & Should \\
+    FR8 & measure supply current during transfers & Could \\
+    FR9 & exercise HDR-DDR (not supported by the chosen controller) & Won't \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Non-Functional Requirements}
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Non-functional requirements}
+  \label{tab:nfr}
+  \begin{tabularx}{\columnwidth}{@{}llL@{}}
+    \toprule
+    \textbf{ID} & \textbf{Category} & \textbf{Requirement} \\
+    \midrule
+    NFR1 & Accuracy        & Timing resolution at least 10 times finer than the shortest interval measured \\
+    NFR2 & Repeatability   & At least 30 trials per configuration; median and IQR reported \\
+    NFR3 & Reproducibility & Firmware, configurations, scripts and raw data versioned in the repository \\
+    NFR4 & Traceability    & Every gap and result links to a spec clause, source or experiment ID \\
+    NFR5 & Maintainability & Analysis code unit-tested, with $\geq$80\% line coverage \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Scope}
+\textbf{In scope:} I3C Basic v1.2; SDR mode; IBI and DAA; Hot-Join if controller support is added; mixed buses;
+error detection and recovery; the I4C proposal as a comparison point.
+
+\textbf{Out of scope:} the full (members-only) I3C specification and its
+ternary HDR modes; the HDR-DDR and HDR-BT modes, which the chosen controller
+does not implement; other buses such as SPI, SMBus and CAN; security attacks;
+market analysis of adoption; building an I4C or any new bus in hardware.
+
+% =====================================================================
+% 7. Methodology and Development Approach
+% =====================================================================
+\section{Methodology and Development Approach}
+\label{sec:method}
+
+\subsection{Research Design}
+The project uses a mixed-methods design in three phases. \emph{Phase 1, document
+analysis}, builds the gap catalogue (O1--O2) by reading both specifications
+clause by clause and coding each limitation with a fixed scheme
+(closed/partial/open/new), so the classification can be checked by someone
+else. \emph{Phase 2, controlled experiments}, tests the claims that the
+document analysis cannot settle (O3--O4), varying one factor at a time (bus
+mode, bus configuration, payload size, number of targets). \emph{Phase 3,
+synthesis}, combines both into the answer to RQ3 and the successor
+requirements (O5). I chose experiments over a survey of practitioners as the
+main method because the literature gap is a lack of measured evidence, not of
+opinion. A short survey of I3C engineers at Analog Devices remains an optional
+supplement (\cref{sec:ethics}).
+
+\subsection{Data Collection and Analysis}
+Bus traffic is captured by the logic analyser, triggered by the marker GPIO
+(FR6), and exported as timestamped edges and decoded frames. Python scripts
+compute effective throughput, latency and recovery times per trial. Results are
+summarised with medians and interquartile ranges, because bus timing
+distributions are often skewed; differences between configurations are tested
+with the Mann--Whitney U test, which does not assume normality. Practitioner
+observations are recorded in a structured log (date, symptom, spec clause,
+workaround) and reported separately from measured results, so their weight is
+clear.
+
+\subsection{Development Process}
+Work to date has been desk research and gathering hardware, so no development
+process is yet in use. The proposed process for the remaining work is iterative, in two-week cycles.
+Each cycle will aim to finish with one working experiment, so that the
+testbed is useful from the first cycle rather than only at the end. The first
+cycle will build Analog Devices' Cora Z7 and AD4060 reference design, check it
+against FR1--FR8, and bring up a basic bus with
+the analyser attached. Later cycles will add capability in order of priority:
+E1 and E2 first, as they need the least hardware, then the fault injector and
+E5, and finally E3, E4 and, if possible, E6. Hardware development stops at the
+testbed feature freeze in week~8 (\cref{fig:gantt}), after which effort moves
+to analysis and writing.
+
+At the end of each cycle, the plan will be reviewed against the timeline and
+reprioritised if needed, with any slippage absorbed first by dropping the
+lower-priority experiments (\cref{sec:risks}). Tasks will be tracked as Jira
+tickets linked to GitHub branches and commits, so each piece of work can be
+traced to the code that delivered it. Supervisor meetings are logged in
+\cref{app:meetings}.
+
+\subsection{Tools, Languages and Libraries}
+Controller: Digilent Cora Z7 with Analog Devices' open-source
+\texttt{i3c\_controller} HDL, built with AMD Vivado \parencite{adi_hdl_ad4062_ardz}.
+Controller software: C on the Zynq's Arm core, either bare-metal or under
+Linux using the kernel's I3C subsystem and the AD4062 driver (see open
+decisions). I3C target: EVAL-AD4060-ARDZ evaluation board. Legacy \iic{} target: an
+\iic-only Analog Devices target board. Bus capture: an Analog Devices ADALM2000 (M2K) with Scopy could be used,
+alongside Digilent Analog Discovery (WaveForms) and TechTools DigiView logic
+analysers. Analysis: Python 3 with pandas,
+SciPy, matplotlib and pytest. Writing: \LaTeX{} with biblatex.
+
+\subsection{Engineering Practices}
+A public Git repository has been set up on GitHub (see title page), before
+any firmware is written, and will hold all project work: firmware, scripts, the gap catalogue, raw data
+and the dissertation. Short-lived feature branches will merge into
+\texttt{main}, and each experiment run will be tagged so that every result maps
+to the exact code that produced it. Continuous integration (GitHub Actions)
+will build the firmware and run the analysis unit tests on every push. Analysis code is
+tested against synthetic captures with known answers; the testbed itself is
+validated before each campaign by measuring a known reference transfer. As a
+solo project there is no peer code review; instead, each merge is checked
+against a short self-review checklist, and the supervisor reviews the gap
+catalogue.
+
+\subsection{Ethical Considerations}
+\label{sec:ethics}
+The core project involves no human participants and no personal data. I have
+asked my manager at Analog Devices for a list of colleagues with I3C
+experience, in case I decide to survey them about their experience with the
+bus. If I do, it will involve human participants, so I will apply for ethics
+approval and obtain informed consent before contacting anyone. The main other
+ethical issue is confidentiality of my industry experience, addressed in
+\cref{sec:professional}.
+
+% =====================================================================
+% 8. Design and Architecture
+% =====================================================================
+\section{Design and Architecture}
+\label{sec:design}
+
+\subsection{High-Level Architecture}
+\Cref{fig:architecture} shows the planned testbed. A host PC drives each test
+campaign and the Cora Z7, running the FPGA I3C controller, executes the
+trials. The I3C targets,
+the legacy \iic{} device and the fault injector share one bus, which the logic
+analyser observes independently.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.68, transform shape,
+      box/.style={draw, rounded corners, align=center, font=\small,
+                  minimum height=1.0cm, text width=2.2cm},
+      arr/.style={-{Stealth}, thick},
+      link/.style={-{Stealth}, thick, dashed}
+    ]
+    % Explicit coordinates keep this robust. Bus line at y = -3.
+    \node[box, text width=3.2cm] (host) at (0,0) {Host PC\\\footnotesize campaign runner, analysis};
+    \node[box, text width=3.2cm] (ctrl) at (0,-1.8) {Cora Z7 (Zynq-7000)\\\footnotesize FPGA I3C controller, test software};
+    \node[box] (t1) at (-3.75,-4.3) {AD4060 ADC\\\footnotesize I3C target};
+    \node[box] (t2) at (-1.25,-4.3) {Legacy I2C\\\footnotesize target};
+    \node[box] (fi) at (1.25,-4.3) {Fault\\\footnotesize injector};
+    \node[box] (la) at (3.75,-4.3) {Logic\\\footnotesize analyser};
+    \draw[line width=1.6pt] (-5.1,-3) -- (5.1,-3);
+    \node[font=\footnotesize, align=left, anchor=west] at (5.15,-3) {SDA\\SCL};
+    \draw[thick] (ctrl.south) -- (0,-3);
+    \draw[thick] (t1.north) -- (-3.75,-3);
+    \draw[thick] (t2.north) -- (-1.25,-3);
+    \draw[thick] (fi.north) -- (1.25,-3);
+    \draw[thick] (la.north) -- (3.75,-3);
+    \draw[arr] (host.south) -- (ctrl.north);
+    \node[font=\footnotesize, anchor=west] at (0.1,-0.9) {commands (USB/UART)};
+    \draw[link] (la.east) -- (5.6,-4.3) -- (5.6,0) -- (host.east);
+    \node[font=\footnotesize, anchor=west] at (5.65,-1.5) {captures};
+    \draw[link] (ctrl.east) -- (4.6,-1.8) -- (4.6,-3.8);
+    \node[font=\footnotesize, anchor=south] at (3.2,-1.8) {marker GPIO};
+  \end{tikzpicture}
+  \caption{Planned testbed architecture}
+  \label{fig:architecture}
+\end{figure}
+
+\subsection{Components and Interfaces}
+\textbf{Host to controller:} a line-based text protocol over USB serial
+(e.g.\ \texttt{RUN E1 mode=SDR size=64 n=30}), so campaigns can be scripted and
+logged. \textbf{Controller software:} runs on the Zynq's Arm core and drives
+the I3C controller in the FPGA fabric, with one module per experiment behind
+a common interface (configure, run trial, report) and the marker GPIO raised
+for the duration of each trial. \textbf{Fault injector:} a second microcontroller with
+open-drain outputs on SDA and SCL, so faults can be timed relative to the
+marker without disturbing the controller's firmware. \textbf{Analyser to host:}
+CSV exports of edges and decoded frames. \textbf{Gap catalogue:} a CSV with
+fixed fields (\cref{app:catalogue}), so the catalogue can be versioned,
+reviewed and linked to experiments. \Cref{fig:sequence} shows how these
+interfaces interact during a single trial.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.8, transform shape,
+      life/.style={draw, rounded corners, align=center, font=\small,
+                   minimum height=0.8cm, text width=1.55cm},
+      msg/.style={-{Stealth}, thick},
+      ret/.style={-{Stealth}, thick, dashed},
+      lbl/.style={font=\footnotesize, fill=white, inner sep=1pt}
+    ]
+    % Lifelines: x positions
+    \node[life] (h) at (0,0)   {Host PC};
+    \node[life] (c) at (2.6,0) {Cora Z7\\\footnotesize controller};
+    \node[life] (t) at (5.2,0) {I3C\\\footnotesize target};
+    \node[life] (a) at (7.8,0) {Logic\\\footnotesize analyser};
+    \foreach \x in {0,2.6,5.2,7.8} \draw[dotted] (\x,-0.45) -- (\x,-7.4);
+    % Messages, top to bottom
+    \draw[msg] (0,-1.0) -- node[lbl, above] {\texttt{RUN E1 \ldots}} (2.6,-1.0);
+    \draw[msg] (2.6,-1.9) -- node[lbl, above, pos=0.5] {marker GPIO high (trigger)} (7.8,-1.9);
+    \draw[msg] (2.6,-2.8) -- node[lbl, above] {transfer / CCC} (5.2,-2.8);
+    \draw[ret] (5.2,-3.6) -- node[lbl, above] {data, ACK or IBI} (2.6,-3.6);
+    \draw[msg] (2.6,-4.5) -- node[lbl, above, pos=0.5] {marker GPIO low} (7.8,-4.5);
+    \draw[ret] (2.6,-5.4) -- node[lbl, above] {status, log} (0,-5.4);
+    \draw[ret] (7.8,-6.6) -- node[lbl, above, pos=0.5] {capture (CSV of edges and frames)} (0,-6.6);
+    % Bus activity observed by the analyser
+    \draw[line width=2pt, gray!60] (7.8,-1.9) -- (7.8,-4.5);
+    \node[font=\footnotesize, gray, anchor=west, align=left] at (8.0,-3.2) {bus\\recorded};
+  \end{tikzpicture}
+  \caption{Sequence of one experimental trial. The analyser records the bus
+    while the marker is high; the host computes the metric from the capture.}
+  \label{fig:sequence}
+\end{figure}
+
+\subsection{Design Decisions and Trade-offs}
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Key design decisions}
+  \label{tab:decisions}
+  \begin{tabularx}{\columnwidth}{@{}LLL@{}}
+    \toprule
+    \textbf{Decision} & \textbf{Rejected alternative} & \textbf{Rationale} \\
+    \midrule
+    Open-source FPGA controller on Cora Z7 & MCU I3C peripheral; simulation & Real hardware; inspectable HDL; vendor reference design \\
+    AD4060 as I3C target & Other I3C sensors & Supported by the reference design; CRC aids fault tests \\
+    I3C Basic v1.2 only & Full I3C & Publicly available; what the controller implements \\
+    External analyser timing & On-chip timers & Measurement does not disturb timing \\
+    Separate fault-injector MCU & Faults from the controller & Independent timing; controller stays unmodified \\
+    CSV catalogue in Git & Spreadsheet & Versioned and linkable to results \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Open Decisions}
+Four decisions remain open. (1) \emph{Software platform}: bare-metal software
+gives the most control over timing, while Linux offers the kernel's I3C
+subsystem and an existing AD4060/AD4062 driver; this will be decided in
+week~1 after bringing up the reference design. (2) \emph{Supporting
+hardware}: the legacy \iic{} target and the fault injector, which must meet
+the mixed-bus constraints (target-only, no clock stretching) and FR2 and FR5.
+The AD4060 supports both IBI and Hot-Join, but the controller cannot yet
+accept Hot-Join requests; extending it to do so is a future option for E4. (3) \emph{Energy
+measurement} (FR8): this depends on access to a current probe or power
+analyser; if unavailable, energy claims will be assessed from the literature
+only. (4) \emph{Implementation diversity}: repeating key experiments with a
+microcontroller's built-in I3C controller would show whether results depend on
+the implementation, and will be added if time allows.
+
+% =====================================================================
+% 9. Implementation Progress to Date
+% =====================================================================
+\section{Implementation Progress to Date}
+\label{sec:implementation}
+
+The groundwork for both phases of the research design is complete, in line
+with the plan. I have gathered the hardware needed for testing at Analog
+Devices: Digilent Cora Z7 controller (master) boards, EVAL-AD4060-ARDZ I3C
+target boards, a legacy \iic{} target board, oscilloscopes, and supporting
+equipment such as multimeters. Firmware development and measurements begin in
+week~1 (11~January 2027), when my residency at Analog Devices starts
+(\cref{fig:gantt}). My eight months of hands-on I3C
+and \iic{} work at Analog Devices mean the skills needed to bring up, probe
+and debug the testbed are already in place, reducing hardware risk (R1, R2).
+
+The literature review (\cref{sec:lit}) is mostly complete, with 14
+sources collected, annotated and managed in a single shared bibliography. Both specifications, the \iic{} Rev.~7.0 manual and I3C Basic
+v1.2 with Errata~01, have been obtained. A first version of the gap catalogue
+has been drawn from the literature (\cref{tab:gap-summary}); its seven entries
+and their provisional classifications are the starting point for Phase~1. The testbed has been designed (\cref{sec:design}) and the required hardware types
+identified.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Progress against plan}
+  \label{tab:progress}
+  \begin{tabularx}{\columnwidth}{@{}Lll@{}}
+    \toprule
+    \textbf{Work item} & \textbf{Status} & \textbf{Evidence} \\
+    \midrule
+    Literature review              & Mostly complete & \cref{sec:lit} \\
+    Specifications obtained        & Complete    & References \\
+    Gap catalogue, first version   & Complete    & \cref{tab:gap-summary} \\
+    Testbed design                 & Complete    & \cref{fig:architecture} \\
+    Clause-by-clause gap analysis  & In progress & -- \\
+    Test hardware gathered         & Complete    & \cref{fig:hardware} \\
+    Survey contacts requested      & In progress & \cref{sec:ethics} \\
+    Firmware and fault injector    & Not started & -- \\
+    Git repository                 & Complete    & Title page \\
+    Analysis pipeline              & Not started & -- \\
+    Experiments E1--E6             & Not started & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Testbed Hardware}
+\Cref{fig:hardware} shows the main boards gathered for the testbed: the
+controller, the I3C target and the ADALM2000 used for bus capture.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.52\columnwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Y1840456-02.jpg}\\[1pt]
+    \footnotesize (a) Digilent Cora Z7: controller
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.45\columnwidth}
+    \centering
+    \includegraphics[width=\linewidth]{adalm2000.png}\\[1pt]
+    \footnotesize (b) ADALM2000 (M2K): capture
+  \end{minipage}\\[6pt]
+  \begin{minipage}[b]{0.62\columnwidth}
+    \centering
+    \includegraphics[width=\linewidth]{EVAL-AD4062-ARDZ_ANGLE-web-evaluation-board.png}\\[1pt]
+    \footnotesize (c) AD4060/AD4062 evaluation board: I3C target
+  \end{minipage}
+  \caption{Main boards gathered for the testbed. Manufacturer product images:
+    (a) Digilent; (b) and (c) Analog Devices. Image (c) shows the AD4062
+    variant of the evaluation board.}
+  \label{fig:hardware}
+\end{figure}
+
+
+% =====================================================================
+% 10. Testing, Evaluation and Preliminary Results
+% =====================================================================
+\section{Testing, Evaluation and Preliminary Results}
+\label{sec:evaluation}
+
+\subsection{Testing Strategy}
+Testing applies at three levels. \emph{Unit tests} (pytest) check each analysis
+function against synthetic captures with known throughput and latency, with
+line coverage measured by pytest-cov (NFR5). \emph{Integration tests} check the
+whole chain, from host command to firmware, bus, analyser and computed
+result, using a reference transfer whose timing is known from the clock
+settings. \emph{Testbed validation} is run before every campaign to confirm
+the analyser sample rate and trigger are correct (NFR1). User acceptance
+testing does not apply, as there is no end user; the supervisor's review of the
+gap catalogue serves a similar purpose.
+
+\subsection{Evaluation Method}
+RQ1 is answered by the gap catalogue: success means every catalogued
+limitation is classified with evidence from at least one specification clause
+and, where it can be tested, an experiment. RQ2 is answered by the experiments
+in \cref{tab:experiments}. Each states a hypothesis derived from published
+claims; a hypothesis that is not supported is a valid finding, so the success
+criterion for the project is a statistically supported answer, not
+confirmation. RQ3 is answered by deriving successor requirements from the
+\emph{open} and \emph{new} gaps and checking whether I4C and I3C meet each one.
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{Experiment plan. Each configuration is run at least 30 times (NFR2).}
+  \label{tab:experiments}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.6cm}L@{}}
+    \toprule
+    \textbf{ID} & \textbf{Experiment} & \textbf{Metric} & \textbf{Hypothesis (source of claim)} \\
+    \midrule
+    E1 & Throughput & Effective payload rate for 1--256\,B transfers: Fm, Fm+, SDR & SDR achieves $\geq$5$\times$ the Fm+ rate for 32\,B payloads on a pure bus \parencite{mipi_i3c_basic_v12,mckee2022_i3c_energy} \\
+    E2 & Interrupt latency & Time from target event to data read: IBI vs GPIO interrupt vs polling & IBI latency is comparable to a dedicated interrupt line, and below polling \parencite{mipi2016_i3c_whitepaper} \\
+    E3 & Mixed-bus penalty & E1 repeated on pure, Mixed Fast and Mixed Slow/Limited buses & A legacy device without a spike filter reduces I3C throughput \parencite{mipi_i3c_basic_v12} \\
+    E4 & Dynamic configuration & DAA time vs number of targets; departure detection; Hot-Join time (if supported) & Joining is handled; departure goes undetected \parencite{feng2025_i4c} \\
+    E5 & Fault recovery & Detection and recovery from stuck lines, missing ACK and corrupted data; power cycle needed? & I3C detects more faults and recovers without a power cycle more often than \iic{} \parencite{nxp_um10204,mipi_i3c_basic_v12} \\
+    E6 & Energy (if FR8 met) & Energy per transferred byte & SDR uses less energy per byte than Fm+ \parencite{mckee2022_i3c_energy} \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\subsection{Preliminary Results}
+There are no experimental results yet. The preliminary finding comes from the
+literature: of the seven \iic{} limitations catalogued, none is fully closed
+by I3C, six are partially addressed and one, authentication, remains open
+(\cref{tab:gap-summary}). This classification is provisional. It rests largely
+on one peer-reviewed critique and on MIPI's own documents, and will be revised
+by the clause-by-clause analysis and by E1--E6.
+
+A second finding comes from the testbed's own controller: it implements IBI
+with the mandatory data byte only, and omits Hot-Join and the HDR modes
+\parencite{marques2025_fpga_i3c}. Even a vendor's reference implementation
+therefore delivers only part of what I3C Basic offers, supporting the
+\emph{Partial} ratings in \cref{tab:gap-summary}.
+
+\subsection{Threats to Validity}
+Results from one controller implementation may not generalise to I3C as a
+standard, especially as that controller implements only part of the
+specification. The controller and target also come from the same vendor's
+reference design, which may hide interoperability problems that a mixed-vendor
+bus would expose. Both are mitigated by reporting the exact implementation and
+repeating key experiments on a second controller if time allows. Analyser resolution limits the shortest measurable interval (NFR1).
+My practical experience may bias the gap analysis; the fixed coding
+scheme and supervisor review reduce this.
+
+% =====================================================================
+% 11. Challenges, Risks and Issues
+% =====================================================================
+\section{Challenges, Risks and Issues}
+\label{sec:risks}
+
+\subsection{Challenges Encountered}
+\emph{Specification access:} the full I3C specification is available only to
+MIPI members, so the scope was limited to the public I3C Basic. \emph{Thin
+independent literature:} no independent measurement of I3C was found, so the
+review relies on MIPI documents, which are treated critically. \emph{Change
+of project idea:} the original idea proved unfeasible, so time was spent
+settling a new research question and scope. This is now complete, and the
+plan front-loads hardware work.
+
+\subsection{Risk Register}
+\Cref{tab:risks} lists the main risks. Likelihood (L) and impact (I) are rated
+low, medium or high.
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{Risk register}
+  \label{tab:risks}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{5.2cm}llL@{}}
+    \toprule
+    \textbf{ID} & \textbf{Risk} & \textbf{L} & \textbf{I} & \textbf{Mitigation} \\
+    \midrule
+    R1 & Testbed bring-up takes longer than planned & M & H & Front-load testbed in weeks 1--3; run E1, E2 and E5 first; feature freeze in week 8 \\
+    R2 & FPGA controller or AD4060 lacks a feature an experiment needs (e.g.\ Hot-Join, IBI payloads) & M & H & Bring up the reference design in week 1 and check features against FR1--FR8; switch the affected experiment to a microcontroller with a built-in I3C controller \\
+    R3 & Analyser cannot decode I3C or lacks resolution & L & M & Verify in week 1; compute timings from raw edges if decode is missing \\
+    R4 & Specification ambiguities or errata & M & M & Use v1.2 with Errata 01; record ambiguities as findings \\
+    R5 & Industry experience cannot be disclosed & M & M & Seek employer permission early; generalise and anonymise observations \\
+    R6 & Other modules compete for time & M & H & Two-week cycles with fixed goals; two-week buffer in plan \\
+    R7 & Loss of data or code & L & H & Git with remote copy; raw captures backed up after each campaign \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\subsection{Fallback Plan}
+If hardware work is delayed, the minimum viable deliverable is the full gap
+catalogue (RQ1, RQ3) plus experiments E1 and E2, which need only a controller,
+one I3C target and the analyser. If no working I3C hardware is available at
+all, the project falls back to a desk-based gap analysis supported by
+structured practitioner evidence, and reports the hardware gap as a
+limitation.
+
+% Timeline for Section 14. It is defined here because a figure* appears at
+% the top of the page AFTER the one where it is defined.
+\begin{figure*}[t]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{ganttchart}[
+      hgrid, vgrid,
+      x unit=0.62cm,
+      y unit chart=0.5cm,
+      time slot format=simple,
+      bar/.append style={fill=blue!30},
+      milestone/.append style={fill=red!60}
+    ]{1}{20}
+    \gantttitle{Weeks from 11 January 2027 (start of residency)}{20} \\
+    \gantttitlelist{1,...,20}{1} \\
+    \ganttbar{Board selection and testbed build}{1}{3} \\
+    \ganttbar{Clause-by-clause gap analysis}{1}{5} \\
+    \ganttbar{E1 throughput, E2 IBI latency}{3}{6} \\
+    \ganttbar{Fault injector, E5 fault recovery}{5}{8} \\
+    \ganttbar{E3 mixed bus, E4 dynamic config (E6 if possible)}{7}{10} \\
+    \ganttmilestone{Testbed feature freeze}{8} \\
+    \ganttbar{Analysis and successor requirements}{9}{12} \\
+    \ganttmilestone{Evaluation complete}{12} \\
+    \ganttbar{Writing}{9}{16} \\
+    \ganttmilestone{First full draft to supervisor}{16} \\
+    \ganttbar{Supervisor feedback and revision}{16}{18} \\
+    \ganttmilestone{Project complete (target mid-May 2027)}{18} \\
+    \ganttbar{Buffer}{19}{20}
+  \end{ganttchart}}
+  \caption{Plan for completion}
+  \label{fig:gantt}
+\end{figure*}
+
+% =====================================================================
+% 12. Professional, Legal, Ethical and Security Considerations
+% =====================================================================
+\section{Professional, Legal, Ethical and Security Considerations}
+\label{sec:professional}
+
+\textbf{Licensing and IP.} The I3C Basic specification is provided under a
+limited, revocable, copyright-only licence, and the \iic{} manual is NXP's
+copyright. Neither will be redistributed: the specification PDFs will be excluded
+from the public repository, and the report quotes them only briefly with
+citation. Analog Devices' open-source I3C controller HDL and software, the
+Linux kernel (if used) and Python libraries are used under their own licences,
+which will be recorded in the repository.
+
+\textbf{Confidentiality.} My industry experience may involve an
+employer's confidential information or IP. No employer code, documents or
+product details will be used without permission; observations will be
+generalised and anonymised.
+
+\textbf{Data protection.} No personal data is collected, so GDPR obligations
+do not arise. If I run the optional survey, responses will be anonymised and
+handled under the approved ethics application.
+
+\textbf{Security.} Bus traffic is synthetic and the testbed is isolated. If
+testing exposes a security weakness in a vendor's implementation, it will be
+reported to the vendor before publication, following responsible disclosure
+practice.
+
+\textbf{Professional standards.} The project follows the ACM Code of Ethics,
+particularly honest reporting of results and limitations. Figures use
+colour-blind-safe palettes. No machine learning is used. Generative AI
+assistance used in preparing this report is declared in
+\cref{app:ai} in line with University of Limerick policy.
+
+% =====================================================================
+% 13. Reflection and Critical Evaluation
+% =====================================================================
+\section{Reflection and Critical Evaluation}
+\label{sec:reflection}
+
+The main lesson so far is the value of a well-defined scope. Narrowing the
+project, dropping other buses and focusing on I3C Basic, has made it
+achievable in the time available, and settling the question before building
+the testbed means the hardware work targets the measurements that matter.
+
+The literature was thinner than expected. I had assumed that a standard nearly
+ten years old would have independent evaluations; finding almost none changed
+the project's contribution from confirming known results to providing the
+first measurements. It also showed the need to read vendor claims critically:
+MIPI's headline energy figure applies to a mode that the public specification
+does not include.
+
+One assumption needs revisiting early: that the FPGA controller and the
+AD4060 implement enough of I3C to run all six experiments. If they do not, the partial implementations
+are themselves evidence for RQ1, but the experiment plan will need to change.
+Finally, practical experience with both buses has been an advantage in
+spotting relevant gaps, but it is also a source of bias, which is why the gap
+analysis uses a fixed coding scheme and supervisor review.
+
+% =====================================================================
+% 14. Plan for Completion and Timeline
+% =====================================================================
+\section{Plan for Completion and Timeline}
+\label{sec:plan}
+
+The remainder of December 2026 will be used to complete the literature review
+and to make any resulting changes to the testbed and methodology
+(\cref{sec:lit}). \Cref{fig:gantt} shows the work after that, in weeks from
+11~January 2027, when my residency at Analog Devices begins and I gain daily
+access to the test hardware. Hardware work is front-loaded to address R1.
+Feature freeze for the testbed is at week~8 (early March 2027), evaluation
+completes at week~12 (early April), and the first full draft goes to the
+supervisor at week~16 (early May), leaving two weeks for feedback. I aim to
+have the project complete by mid-May 2027 (week~18); the final two weeks
+are a buffer for delays.
+
+% =====================================================================
+% 15. Proposed Structure of the Final Dissertation
+% =====================================================================
+\section{Proposed Structure of the Final Dissertation}
+\label{sec:structure}
+
+\Cref{tab:structure} outlines the planned chapters. The word counts are
+placeholders and are subject to change.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Proposed dissertation structure}
+  \label{tab:structure}
+  \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}Lr@{}}
+    \toprule
+    \textbf{Chapter} & \textbf{Content} & \textbf{Words} \\
+    \midrule
+    1 Introduction            & Problem, RQs, contributions & 1,500 \\
+    2 Background and literature & \iic, I3C, I4C and MBus; related work & 4,000 \\
+    3 Methodology             & Research design, coding scheme, experiments & 2,000 \\
+    4 Gap analysis            & Full catalogue and classification (RQ1) & 3,000 \\
+    5 Testbed                 & Design, implementation, validation & 2,500 \\
+    6 Results                 & E1--E6 (RQ2) & 3,500 \\
+    7 Discussion              & Remaining gaps; the case for I4C (RQ3) & 2,500 \\
+    8 Conclusion              & Answers, limitations, future work & 1,000 \\
+    \midrule
+    \textbf{Total} & & \textbf{20,000} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% =====================================================================
+% 16. References
+% =====================================================================
+\printbibliography[heading=bibintoc, title={References}]
+
+% =====================================================================
+% 17. Appendices
+% =====================================================================
+\appendix
+
+\section{Gap Catalogue Schema}
+\label{app:catalogue}
+Each catalogue entry is one row of a CSV file with the fields in
+\cref{tab:schema}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Gap catalogue fields}
+  \label{tab:schema}
+  \begin{tabularx}{\columnwidth}{@{}lL@{}}
+    \toprule
+    \textbf{Field} & \textbf{Content} \\
+    \midrule
+    \texttt{gap\_id}        & Unique ID, e.g.\ G01 \\
+    \texttt{limitation}     & \iic{} limitation, one sentence \\
+    \texttt{i2c\_source}    & \iic{} spec clause or citation key \\
+    \texttt{i3c\_feature}   & I3C feature claimed to address it \\
+    \texttt{i3c\_clause}    & I3C Basic v1.2 section number \\
+    \texttt{class}          & closed / partial / open / new \\
+    \texttt{evidence}       & Citation keys and experiment IDs \\
+    \texttt{notes}          & Ambiguities, errata, practitioner observations \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Meeting Log}
+\label{app:meetings}
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\columnwidth}{@{}lL@{}}
+    \toprule
+    \textbf{Date} & \textbf{Summary and actions} \\
+    \midrule
+    18 Nov 2026, 11:00 & I was unsure whether my project idea was too simple
+      for an MSc dissertation. My supervisor helped me develop it into a full
+      research question, with a gap analysis and hardware evaluation, suitable
+      for a master's thesis. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Declaration of Generative AI Use}
+\label{app:ai}
+I used Claude, a generative AI assistant developed by Anthropic, in two ways
+while preparing this report. First, it helped guide my research and my
+gathering of literature. Second, I used it to produce the template of this
+report.
+
+\end{document}

@@ -1,0 +1,18 @@
+# LaTeX build artefacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Copyrighted specifications: do not redistribute (see report, Section 10)
+literature/pdfs/NXP2021_UM10204_I2C_Spec_Rev7.pdf
+literature/pdfs/MIPI2025_I3C_Basic_Spec_v1.2_Errata01.pdf
