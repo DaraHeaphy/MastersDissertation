@@ -70,7 +70,7 @@
 \newcommand{\supervisor}{Mark Burkley}
 \newcommand{\institution}{University of Limerick}
 \newcommand{\submissiondate}{1st December 2026}
-\newcommand{\wordcount}{4,628}
+\newcommand{\wordcount}{4,755}
 \newcommand{\repourl}{\url{https://github.com/DaraHeaphy/MastersDissertation}}
 
 % Placeholder marker: \todo{...} renders in red so gaps are obvious.
@@ -131,9 +131,9 @@
       throughput, interrupt latency, mixed-bus behaviour, dynamic
       configuration and fault recovery. To date, the literature review is
       mostly complete, both specifications have been obtained, and a provisional gap
-      matrix has been produced. On the literature alone, none of the seven
-      \iic{} limitations identified is fully closed by I3C: six are partially
-      addressed and one remains open. I have gathered the test hardware, but
+      matrix has been produced. On the literature alone, none of the six
+      \iic{} limitations identified is fully closed by I3C: five are partially
+      addressed and one remains open, and I3C introduces one new restriction. I have gathered the test hardware, but
       no experiments have run yet; the testbed design, experiment plan and a
       prioritised schedule for the remaining work are presented, together
       with a fallback plan.
@@ -303,7 +303,15 @@ leaving 112 for targets. Several limitations recur across the literature:
   \item \textbf{Fragmentation.} Because \iic{} alone was not enough, designers
     mix \iic, SPI and UART, which complicates integration
     \parencite{mipi2016_i3c_whitepaper}.
+  \item \textbf{No authentication.} \iic{} does not authenticate the data it
+    carries, which has been exploited on the DDR5 memory sideband bus
+    \parencite{demeulemeester2025_badram}. This was not one of I3C's design
+    goals, but it is relevant to whether a successor is needed (RQ3).
 \end{itemize}
+
+One further entry concerns a capability that \iic{} already has: several
+controllers can independently initiate transfers, with built-in arbitration
+\parencite{nxp_um10204,feng2025_i4c}. I3C restricts this, as discussed below.
 
 \subsection{MIPI I3C: Design Goals and Features}
 MIPI stated three aims for I3C: to standardise sensor communication, to reduce
@@ -332,24 +340,26 @@ controller, no wire delay), and the HDR-TSP figures do not apply to the
 royalty-free I3C Basic at all.
 
 \Cref{tab:gap-summary} maps each \iic{} limitation to I3C's response and the
-residual issues identified so far.
+residual issues identified so far, and adds the multi-controller restriction
+as a \emph{new} gap.
 
 \begin{table*}[t]
   \centering
   \small
-  \caption{\iic{} limitations, I3C's response, residual issues found in the literature, and provisional classification}
+  \caption{Gaps identified so far: \iic{} limitations and one new gap, I3C's response, residual issues found in the literature, and provisional classification}
   \label{tab:gap-summary}
   \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.6cm}L>{\raggedright\arraybackslash}p{1.6cm}@{}}
     \toprule
-    \textbf{\iic{} limitation} & \textbf{I3C response} & \textbf{Residual issue (source)} & \textbf{Provisional} \\
+    \textbf{Gap} & \textbf{I3C response} & \textbf{Residual issue (source)} & \textbf{Provisional} \\
     \midrule
     Targets cannot initiate      & In-Band Interrupt, Hot-Join          & Not available to legacy \iic{} devices on a mixed bus \parencite{feng2025_i4c} & Partial \\
     Pull-up speed/energy cost    & Push-pull SDR; HDR modes             & Static pull-up problem remains for legacy devices \parencite{feng2025_i4c}; vendor figures not independently verified & Partial \\
     Static addressing            & Dynamic Address Assignment           & Device departure is not detected \parencite{feng2025_i4c} & Partial \\
-    Multiple controllers         & Secondary controller hand-off        & Only one active controller at a time \parencite{feng2025_i4c} & Partial \\
     Weak fault handling          & Defined error types; Target Reset    & No independent evaluation found & Partial \\
     Fragmentation                & Single, standardised interface       & Vendors implement only parts of the specification \parencite{marques2025_fpga_i3c} & Partial \\
-    No authentication            & None                                 & Unauthenticated DDR5 sideband data exploited \parencite{demeulemeester2025_badram} & Open \\
+    No authentication            & None (not a design goal)             & Unauthenticated DDR5 sideband data exploited \parencite{demeulemeester2025_badram} & Open \\
+    \midrule
+    Multiple active controllers (supported by \iic) & Secondary controller hand-off & Only one active controller at a time, a restriction compared with \iic{} \parencite{feng2025_i4c} & New \\
     \bottomrule
   \end{tabularx}
 \end{table*}
@@ -361,7 +371,9 @@ dynamic systems: it does not allow multiple active controllers, does not detect
 device departure, and does nothing to improve legacy \iic{} devices on the same
 bus. Some of these claims need checking against the specification. I3C does
 define a secondary-controller hand-off, for example, so the multi-controller
-criticism concerns simultaneous rather than sequential control.
+criticism concerns simultaneous rather than sequential control. Because \iic{}
+allows simultaneous controllers through arbitration, this is a restriction
+that I3C introduces rather than an \iic{} limitation it failed to close.
 
 Implementation evidence points the same way. \textcite{marques2025_fpga_i3c}
 report that only a few processing systems include I3C controllers, each
@@ -836,8 +848,10 @@ confirmation. RQ3 is answered by deriving successor requirements from the
 
 \subsection{Preliminary Results}
 There are no experimental results yet. The preliminary finding comes from the
-literature: of the seven \iic{} limitations catalogued, none is fully closed
-by I3C, six are partially addressed and one, authentication, remains open
+literature: of the six \iic{} limitations catalogued, none is fully closed
+by I3C. Five are partially addressed and one, authentication, remains open,
+although it was never an I3C design goal. I3C also introduces one new gap: it
+allows only one active controller, where \iic{} allows several
 (\cref{tab:gap-summary}). This classification is provisional. It rests largely
 on one peer-reviewed critique and on MIPI's own documents, and will be revised
 by the clause-by-clause analysis and by E1--E6.
@@ -1101,7 +1115,7 @@ Each catalogue entry is one row of a CSV file with the fields in
 
 \section{Declaration of Generative AI Use}
 \label{app:ai}
-I used Claude, a generative AI assistant developed by Anthropic, in two ways
+I used Claude (Opus 5.5), a generative AI assistant developed by Anthropic, in two ways
 while preparing this report. First, it helped guide my research and my
 gathering of literature. Second, I used it to produce the template of this
 report.
